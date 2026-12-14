@@ -1,6 +1,6 @@
 # Stretch pen offering demo
 
-This ROS 2 node uses YOLO to detect a person in Stretch’s front camera, adjust the pen height based on their apparent size, and say “Please take a pen.”
+This ROS 2 node uses YOLO to detect a person in a Stretch Robot’s front camera, adjust the pen height based on their apparent size, and say “Please take a pen.” Tested on Stretch RE1, RE2, and 3
 
 ## Setup
 
@@ -39,9 +39,9 @@ ros2 launch stretch_core stretch_driver.launch.py
 ```
 
 **Terminal 2 — RealSense camera**
-
+ 
 ```bash
-ros2 launch realsense2_camera rs_launch.py
+ros2 launch stretch_core d435i_basic.launch.py
 ```
 
 **Terminal 3 — Pen offering**
@@ -62,21 +62,22 @@ Press Ctrl+C to exit. This does not explicitly cancel a motion already in progre
 | --- | --- |
 | Grasp | Stretch raises the open gripper, rotates the wrist, closes on the pen, and lowers to 0.60 m. |
 | Search | The camera looks for the largest person detection that meets the size and confidence thresholds. |
-| Offer | Stretch adjusts the lift to 0.60–1.00 m and speaks. The gripper stays closed. |
+| Offer | Stretch adjusts the lift to 0.60–1.00 m (based on detected height) and speaks.|
 | Wait | Step out of view. Stretch checks every 3 seconds and resumes searching in place after 4 seconds without a qualifying detection. |
 
 ## Troubleshooting
+
+- **RealSense Camera Error** - Run this instead:
+  
+  ```bash
+  ros2 launch realsense2_camera rs_launch.py
+  ```
 
 - **No motion** — Check for an action server with `ros2 action info /stretch_controller/follow_joint_trajectory`.
 - **No detection** — Verify the stream with `ros2 topic hz /camera/camera/color/image_raw`. At 640 × 480, the default area threshold exceeds the entire frame. Try the following starting value:
 
   ```bash
   python3 offer_pen.py --ros-args -p person_area_threshold:=100000.0
-  ```
-
-- **No speech** — Run `espeak-ng "Please take a pen."` on the computer running the node to check audio.
-- **Trajectory failed** — Check the controller error and robot position before restarting.
-
   ```
 
 - **No speech** — Run `espeak-ng "Please take a pen."` on the computer running the node to check audio.
