@@ -1,3 +1,11 @@
+import sys
+from pathlib import Path
+
+# Use project-local dependencies when present, before importing ROS or YOLO.
+deps = Path(__file__).resolve().parent / '.deps'
+if deps.is_dir():
+    sys.path.insert(0, str(deps))
+
 import rclpy
 from rclpy.node import Node
 from rclpy.action import ActionClient
@@ -6,7 +14,6 @@ from control_msgs.action import FollowJointTrajectory
 from trajectory_msgs.msg import JointTrajectoryPoint
 from cv_bridge import CvBridge
 from ultralytics import YOLO
-from pathlib import Path
 import shutil
 import subprocess
 
@@ -101,7 +108,13 @@ class OfferPenNode(Node):
     def __init__(self):
         super().__init__('offer_pen_node')
 
-        self.declare_parameter('image_topic', '/camera/camera/color/image_raw')
+        # An explicit ROS parameter overrides automatic discovery.
+        requested = self.declare_parameter('image_topic', '').value.strip()
+        self.camera_topics = [requested] if requested else [
+            '/camera/color/image_raw',
+            '/camera/camera/color/image_raw'
+        ]
+        self.image_sub = None
         self.declare_parameter('person_area_threshold', 700000.0)
         self.declare_parameter('person_detection_confidence', 0.35)
         self.declare_parameter('person_lost_timeout', 4.0)
@@ -136,13 +149,8 @@ class OfferPenNode(Node):
         self.model = YOLO(model_path)
         self.bridge = CvBridge()
 
-        # Subscribe to the Stretch RealSense camera
-        self.sub = self.create_subscription(
-            Image,
-            self.get_parameter('image_topic').value,
-            self.image_callback,
-            10,
-        )
+        self.get_logger().info(f'Waiting for camera on {self.camera_topics}')
+        self.camera_timer = self.create_timer(1.0, self.find_camera_topic)
 
         # Action client to move the Stretch arm
         self.arm_client = ActionClient(
@@ -215,6 +223,19 @@ class OfferPenNode(Node):
             self.get_logger().error(
                 f"Could not start speech: {error}"
             )
+
+    def find_camera_topic(self):
+        """Subscribe once the requested or first available RGB topic appears."""
+        if self.image_sub is not None:
+            return
+        for topic in self.camera_topics:
+            if self.count_publishers(topic) > 0:
+                self.image_sub = self.create_subscription(
+                    Image, topic, self.image_callback, 10
+                )
+                self.camera_timer.cancel()
+                self.get_logger().info(f'Subscribed to camera topic: {topic}')
+                return
 
     def image_callback(self, msg):
         if self.state not in ('SEARCHING', 'HOLDING', 'WAITING'):
@@ -439,4 +460,3 @@ def main(args=None):
 
 if __name__ == '__main__':
     main()
-    
