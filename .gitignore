@@ -13,6 +13,7 @@ log/
 *.bag
 *.db3
 *.mcap
+*.deps
 
 # ML weights and generated data
 *.pt
