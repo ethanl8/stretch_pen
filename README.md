@@ -1,31 +1,25 @@
-Recalibrate robot:  
-stretch_free_robot_process.py  
-stretch_robot_home.py  
-
-In 3 different terminal windows run:  
-ros2 launch stretch_core stretch_driver.launch.py  
-ros2 launch realsense2_camera rs_launch.py  
-python3 offer_pen.py  
-
 # Stretch pen offering demo
 
-This ROS 2 node uses YOLO to detect a person in Stretch’s color camera, adjust the pen height based on their apparent size, and say “Please take a pen.”
+This ROS 2 node uses YOLO to detect a person in Stretch’s front camera, adjust the pen height based on their apparent size, and say “Please take a pen.”
 
 ## Setup
 
-These commands assume Ubuntu, ROS 2 Humble, and a configured Stretch driver and camera. Place `requirements.txt` and `yolov8n-pose.pt` beside `offer_pen.py`. From that directory, run:
+These commands assume Ubuntu, ROS 2 Humble, and a configured Stretch driver and camera. 
+Yolov8n-pose model is available here: https://platform.ultralytics.com/ultralytics/yolov8/yolov8n
+
+Place `yolov8n-pose.pt` beside `offer_pen.py`. From that directory, run:
 
 ```bash
 source /opt/ros/humble/setup.bash
 source ~/ament_ws/install/setup.bash  # Adjust to your Stretch workspace
 sudo apt install ros-humble-cv-bridge ros-humble-control-msgs ros-humble-trajectory-msgs
-python3 -m pip install -r requirements.txt
+python3 -m pip install ultralytics
 sudo apt install espeak-ng  # Optional speech
 ```
 
 ## Run the demo
 
-### Recalibrate the robot
+### Recalibrate the robot (if necessary)
 
 Clear the robot’s workspace. Run these commands in order and wait for homing to finish.
 
@@ -70,8 +64,6 @@ Press Ctrl+C to exit. This does not explicitly cancel a motion already in progre
 | Search | The camera looks for the largest person detection that meets the size and confidence thresholds. |
 | Offer | Stretch adjusts the lift to 0.60–1.00 m and speaks. The gripper stays closed. |
 | Wait | Step out of view. Stretch checks every 3 seconds and resumes searching in place after 4 seconds without a qualifying detection. |
-
-Stretch cannot tell whether someone took the pen. To repeat the grasp, stop the node, reset the pen, and restart the demo.
 
 ## Troubleshooting
 
