@@ -4,6 +4,10 @@ This ROS 2 node uses YOLO to detect a person through Stretch’s head-mounted ca
 
 Tested on Stretch RE1, RE2, and Stretch 3 (SE3).
 
+Demo:
+
+https://github.com/user-attachments/assets/5dfd60de-2208-4019-8710-67d2b0aa58bd
+
 ## Setup
 
 These instructions assume Ubuntu 22.04, ROS 2 Humble, and a Stretch robot with the Stretch ROS 2 driver and RealSense camera packages already configured.
